@@ -15,6 +15,22 @@ const phone=matchMedia('(max-width: 700px)');
 let mobileActive=null;
 function mountHero(){
  const target=$('#hero-image'),v=target.querySelector('video');
+ const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const heroId='01M3FAYAQHQ672D2YNRECCN5GN',poster='/motion/'+heroId+'.jpg?v=native8',clip='/motion/'+heroId+'.mobile.mp4?v=native8';
+ // On iOS, use WebKit's hardware-decoded MP4 image support for purely decorative motion.
+ // No video-player chrome, autoplay gesture requirement, or animated WebP decoding.
+ if(appleMobile&&!target.dataset.nativeFallback){
+  const img=document.createElement('img');img.className='hero-motion-image';img.alt='Original Glo’s Lab hairstyle footage';img.decoding='async';img.fetchPriority='high';
+  let active=false,failed=false;
+  v.remove();target.append(img);
+  function syncImage(){if(failed)return;const next=!motionOff&&!reduced.matches&&!document.hidden;if(next===active&&img.getAttribute('src'))return;active=next;img.src=next?clip:poster;target.dataset.playback=next?'MP4 image loading':'still preview';}
+  img.addEventListener('load',()=>{if(active)target.dataset.playback='MP4 image '+img.naturalWidth+'x'+img.naturalHeight;});
+  img.addEventListener('error',()=>{if(!active||failed)return;failed=true;img.remove();target.dataset.nativeFallback='1';target.append(v);mountHero();});
+  motionControllers.push(syncImage);syncImage();return;
+ }
+ // Assign native video sources only on the native path, avoiding double downloads.
+ for(const source of v.querySelectorAll('source[data-src]'))source.src=source.dataset.src;
+ if(!v.currentSrc)v.load();
  const enabled=()=>!motionOff&&!reduced.matches&&!document.hidden;
  let inView=true,started=false,explicitlyBlocked=false,request=null;
  v.controls=false;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.removeAttribute('poster');

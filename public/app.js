@@ -16,31 +16,34 @@ let mobileActive=null;
 function mountMotion(target,id,label,hero=false){
  const v=hero?target.querySelector('video'):document.createElement('video');
  if(!v)throw Error('Hero video missing');
- v.className='original-motion';v.controls=false;v.removeAttribute('controls');v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-label',label);v.preload=hero?'auto':'none';
- let visible=hero,initialized=hero,blocked=false,pending=false,generation=0;
+ v.className='original-motion';v.controls=false;v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-label',label);v.preload=hero?'auto':'metadata';
+ let visible=hero,initialized=hero,blocked=false,pending=false,generation=0,retryTimer;
  const enabled=()=>visible&&!motionOff&&!reduced.matches&&!document.hidden;
- function stop(){++generation;pending=false;v.autoplay=false;v.pause();if(mobileActive===v)mobileActive=null;}
+ function release(){if(mobileActive===v)mobileActive=null;}
+ function stop(){++generation;pending=false;clearTimeout(retryTimer);v.autoplay=false;v.pause();release();}
+ function retry(){clearTimeout(retryTimer);if(enabled()&&!blocked&&v.paused)retryTimer=setTimeout(()=>play(),250);}
  function play(gesture=false){
-  if(!enabled()||pending||(!gesture&&blocked))return;
+  if(!enabled()||pending||(blocked&&!gesture))return;
   if(phone.matches&&mobileActive&&mobileActive!==v){if(!mobileActive.paused)return;mobileActive=null;}
+  v.muted=true;v.autoplay=true;v.defaultMuted=true;
   if(!initialized){initialized=true;v.poster='/motion/'+id+'.jpg?v=native8';v.src='/motion/'+id+(phone.matches?'.mobile.mp4':'.mp4')+'?v=native8';}
   if(phone.matches)mobileActive=v;
-  v.muted=true;v.autoplay=true;
-  if(!v.paused){if(v.readyState>=2&&v.currentTime>0)v.classList.add('is-ready');return;}
+  if(!v.paused)return;
   pending=true;const g=++generation;
-  const promise=v.play();if(promise?.then)promise.then(()=>{if(g===generation){pending=false;blocked=false;}},e=>{if(g!==generation)return;pending=false;if(e.name==='NotAllowedError'){blocked=true;if(hero)v.classList.remove('is-ready');target.dataset.playback='autoplay blocked';}if(mobileActive===v)mobileActive=null;});
-  else pending=false;
+  const promise=v.play();if(promise?.then)promise.then(()=>{if(g===generation){pending=false;blocked=false;}},e=>{if(g!==generation)return;pending=false;release();if(e.name==='NotAllowedError'){blocked=true;target.dataset.playback='autoplay blocked';}else if(e.name==='AbortError'){retry();}else target.dataset.playback='media error';});else pending=false;
  }
- v.addEventListener('loadeddata',()=>{if(!hero)v.classList.add('is-ready');target.dataset.motion='ready';});
- v.addEventListener('pause',()=>{if(hero)v.classList.remove('is-ready');});
- v.addEventListener('playing',()=>{if(!enabled()){stop();return;}pending=false;blocked=false;v.classList.add('is-ready');target.dataset.playback='playing '+v.videoWidth+'x'+v.videoHeight;});
- v.addEventListener('error',()=>{pending=false;target.dataset.playback='media error';if(hero)v.classList.remove('is-ready');if(mobileActive===v)mobileActive=null;});
+ v.addEventListener('loadedmetadata',()=>{if(enabled())play();});
+ v.addEventListener('canplay',()=>{if(enabled())play();});
+ v.addEventListener('loadeddata',()=>{target.dataset.motion='ready';});
+ v.addEventListener('playing',()=>{if(!enabled()){stop();return;}pending=false;blocked=false;clearTimeout(retryTimer);if(phone.matches)mobileActive=v;target.classList.add('motion-playing');target.dataset.playback='playing '+v.videoWidth+'x'+v.videoHeight;});
+ v.addEventListener('pause',()=>{target.classList.remove('motion-playing');release();if(enabled()&&!pending&&!blocked)retry();});
+ v.addEventListener('error',()=>{pending=false;clearTimeout(retryTimer);target.classList.remove('motion-playing');target.dataset.playback='media error';release();});
  function sync(){if(enabled())play();else stop();}
  motionControllers.push(sync);
  document.addEventListener('pointerup',()=>{if(blocked&&enabled())play(true);},{passive:true});
  document.addEventListener('touchend',()=>{if(blocked&&enabled())play(true);},{passive:true});
  if(!hero)target.append(v);
- if('IntersectionObserver' in window){const threshold=hero?0.15:phone.matches?0.5:0.2;new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=threshold;sync();if(!visible)motionControllers.forEach(f=>f());},{threshold:[0,threshold]}).observe(target);}
+ if('IntersectionObserver' in window){const threshold=hero?0.05:phone.matches?0.5:0.2;new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=threshold;sync();if(!visible)motionControllers.forEach(f=>f());},{threshold:[0,threshold]}).observe(target);}
  else visible=true;
  if(hero||!('IntersectionObserver' in window))sync();
 }
@@ -50,7 +53,7 @@ if(mobileBook&&heroSection&&'IntersectionObserver' in window){mobileBook.classLi
 const motionControl=$('#motion-control');
 function syncMotion(){if(motionControl){motionControl.textContent=motionOff?'Enable motion':'Reduce motion';motionControl.setAttribute('aria-pressed',String(motionOff));}motionControllers.forEach(sync=>sync());}
 if(motionControl)motionControl.onclick=()=>{motionOff=!motionOff;syncMotion();};
-document.addEventListener('visibilitychange',syncMotion);reduced.addEventListener('change',syncMotion);
+document.addEventListener('visibilitychange',syncMotion);window.addEventListener('pageshow',syncMotion);window.addEventListener('load',syncMotion);reduced.addEventListener('change',syncMotion);
 
 mountMotion($('#hero-image'),streamFor('01M3FAYAQHQ672D2YNRECCN5GN'),'Original Glo’s Lab hairstyle video',true);
 ['01M3FAYAQGETJX06P8PVQT7169','01M3FAYAQGM74HMJV0TQW1XT8N','01M3FAYAQHSN1PG2J9KM3PT506'].forEach((id,i)=>{const f=el('figure'),m=el('div','media');const placeholder=el('span','gallery-fallback','GLO / FILM '+String(i+1).padStart(2,'0'));m.append(placeholder);addImage(m,'/motion/'+id+'.jpg?v=native8','Glo’s Lab portfolio');const cap=el('figcaption');cap.append(el('span','','GLO ARCHIVE'),el('span','','FILM / 0'+(i+1)));f.append(m,cap);$('#gallery').append(f);mountMotion(m,streamFor(id),'Glo’s Lab portfolio clip '+(i+1));});

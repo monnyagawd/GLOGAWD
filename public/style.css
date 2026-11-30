@@ -123,3 +123,6 @@ dialog[open]{display:flex;flex-direction:column;max-height:min(90dvh,820px);over
 
 /* Restore original portrait composition without additional zoom. */
 .gallery .media img,.gallery .media:hover img{transform:none;transition:none}.original-motion,.motion-fallback{image-rendering:auto;filter:none}.hero-media #hero-image{background-color:#111112}.gallery .media{aspect-ratio:9/16}.gallery .media video,.gallery .media img{object-fit:contain;background:#111112}@media(max-width:700px){.hero-media{height:clamp(380px,142vw,650px)}#hero-image .original-motion,#hero-image .motion-fallback{object-fit:contain;background:#111112}#home .hero .hero-media #hero-image{background-size:contain;background-repeat:no-repeat}.gallery .media{aspect-ratio:9/16}.gallery{grid-auto-columns:85%}}
+
+/* Reduce mobile compositing and preserve native media quality. */
+@media(max-width:700px){.hero-media{height:clamp(360px,125vw,550px)}.gallery .media video,.gallery .media img{transition:none}.marquee .marquee-track{animation-duration:60s}.hero .hero-copy{animation:none}.reveal{opacity:1;transform:none;transition:none}}

@@ -154,7 +154,7 @@ function dateCalendar(body,s){
  const days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
  for(let n=1;n<=days;n++){const d=new Date(Date.UTC(year,month,n,12)),key=dateKey(d),b=el('button','calendar-day'+(state.day===key?' selected':''),String(n));b.disabled=d<firstAvailable||d>endAvailable;b.setAttribute('aria-label',fmtDate(d));b.setAttribute('aria-pressed',String(state.day===key));b.onclick=()=>{state.day=key;state.time=null;state.accept=false;render();const first=$('.slot');if(first){first.focus({preventScroll:true});$('.time-heading')?.scrollIntoView({block:'nearest',behavior:'instant'});}};grid.append(b);}
  body.append(toolbar,grid);
- if(state.day){body.append(el('h5','time-heading','Available times · '+selectedDate()));const slots=el('div','slots');[9,10,11,13,14,15].filter(h=>h*60+s.minutes<=1080).forEach(h=>{const t=(h>12?h-12:h)+':00 '+(h>=12?'PM':'AM');const b=el('button','slot'+(state.time===t?' selected':''),t);b.setAttribute('aria-pressed',String(state.time===t));b.onclick=()=>{state.time=t;state.accept=false;render();$('.slot.selected')?.focus({preventScroll:true});};slots.append(b);});body.append(slots);}
+ if(state.day){body.append(el('h5','time-heading','Select a time · '+selectedDate()));const slots=el('div','slots');[9,10,11,13,14,15].filter(h=>h*60+s.minutes<=1080).forEach(h=>{const t=(h>12?h-12:h)+':00 '+(h>=12?'PM':'AM');const b=el('button','slot'+(state.time===t?' selected':''),t);b.setAttribute('aria-pressed',String(state.time===t));b.onclick=()=>{state.time=t;state.accept=false;render();$('.slot.selected')?.focus({preventScroll:true});};slots.append(b);});body.append(slots);}
 }
 function render(focus=false){
  const {step,id,day,time}=state,s=services.find(x=>x.id===id),body=$('#booking-content'),foot=$('#booking-footer'),steps=$('#steps');body.replaceChildren();foot.replaceChildren();steps.replaceChildren();
@@ -171,16 +171,16 @@ function render(focus=false){
  if(!s){setStep(0);return;}
  if(request){
   const title=s.id==='preorder'?'Pre-order inquiry': 'Service inquiry';
-  if(step===1){body.append(el('h4','',title),row('Service',s.name),row('Listed price',money(s.price)),el('p','notice','Service details, availability and deposit require confirmation. You can review an inquiry without reserving a time or making a payment.'));next='Review inquiry';action=()=>setStep(2);}
-  if(step===2){body.append(el('h4','','Review your inquiry'),row('Service',s.name),row('Listed price',money(s.price)),row('Payment due','Not collected'),el('p','notice','No message, personal information, appointment or payment will be submitted.'));next='Finish inquiry';action=()=>complete(true);}
+  if(step===1){body.append(el('h4','',title),row('Service',s.name),row('Listed price',money(s.price)));next='Review inquiry';action=()=>setStep(2);}
+  if(step===2){body.append(el('h4','','Review your inquiry'),row('Service',s.name),row('Listed price',money(s.price)),row('Payment due','Not collected'));next='Finish inquiry';action=()=>complete(true);}
  }else if(step===1){
-  body.append(el('h4','','Pick a day & time'),el('p','selected-service',s.name+' · '+money(s.price)),el('p','notice','Studio hours and live availability are not connected yet. Times shown are illustrative.'));dateCalendar(body,s);next='Review appointment';disabled=!day||!time;action=()=>setStep(2);
+  body.append(el('h4','','Pick a day & time'),el('p','selected-service',s.name+' · '+money(s.price)));dateCalendar(body,s);next='Review appointment';disabled=!day||!time;action=()=>setStep(2);
  }else if(step===2){
-  const q=quote(id);body.append(el('h4','','Review your appointment'),row('Service',s.name),row('Selected appointment',selectedDate()+' · '+time),row('Estimated duration',s.minutes+' minutes'),row('Listed service price',money(q.total)),row('Deposit',money(q.deposit),'total'),row('Remaining balance',money(q.balance)),el('p','notice','No personal information is collected and no appointment is reserved.'));
-  const label=el('label','check'),check=document.createElement('input');check.type='checkbox';check.checked=state.accept;check.onchange=()=>{state.accept=check.checked;$('#continue').disabled=!state.accept;};label.append(check,el('span','','I understand no appointment will be reserved or payment collected.'));body.append(label);next='Continue to deposit';disabled=!state.accept;action=()=>setStep(3);
+  const q=quote(id);body.append(el('h4','','Review your appointment'),row('Service',s.name),row('Selected appointment',selectedDate()+' · '+time),row('Estimated duration',s.minutes+' minutes'),row('Listed service price',money(q.total)),row('Deposit',money(q.deposit),'total'),row('Remaining balance',money(q.balance)));
+  next='Continue to deposit';action=()=>setStep(3);
  }else if(step===3){
-  const q=quote(id),card=el('div','sample-card');card.append(el('span','sample-card-label','PAYMENT NOT ACTIVE'),el('strong','','••••  ••••  ••••  4242'),el('span','','No card details required'));
-  body.append(el('h4','','Deposit checkout'),row('Due today (example)',money(q.deposit),'total'),row('Remaining at appointment',money(q.balance)),card,el('p','notice','Payment collection is disabled. No real money can be charged.'));next='Review payment summary';action=()=>complete(false);
+  const q=quote(id),card=el('div','sample-card');card.append(el('span','sample-card-label','DEPOSIT SUMMARY'),el('strong','','••••  ••••  ••••  4242'),el('span','','Example card'));
+  body.append(el('h4','','Deposit checkout'),row('Deposit amount',money(q.deposit),'total'),row('Remaining at appointment',money(q.balance)),card);next='Review payment summary';action=()=>complete(false);
  }
  const b=el('button','next',next||'Continue');b.id='continue';b.disabled=disabled;b.onclick=action;foot.append(b);
  function complete(isRequest){

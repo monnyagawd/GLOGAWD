@@ -13,6 +13,36 @@ const motionControllers=[];
 let motionOff=false;
 const phone=matchMedia('(max-width: 700px)');
 let mobileActive=null;
+function mountHero(){
+ const target=$('#hero-image'),v=target.querySelector('video');
+ const enabled=()=>!motionOff&&!reduced.matches&&!document.hidden;
+ let inView=true,started=false,explicitlyBlocked=false,request=null;
+ v.controls=false;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.disablePictureInPicture=true;v.disableRemotePlayback=true;
+ function stop(){v.autoplay=false;v.pause();if(mobileActive===v)mobileActive=null;}
+ function attempt(gesture=false){
+  if(!enabled()||!inView||(explicitlyBlocked&&!gesture))return;
+  v.muted=true;v.autoplay=true;
+  if(!v.paused||request)return;
+  try{request=v.play();if(request?.then)request.then(()=>{request=null;explicitlyBlocked=false;target.classList.remove('motion-blocked');},e=>{request=null;if(e.name==='NotAllowedError'){explicitlyBlocked=true;target.classList.add('motion-blocked');target.dataset.playback='autoplay blocked';}else target.dataset.playback=e.name;});else request=null;}catch{request=null;}
+ }
+ function sync(){if(enabled()&&inView)attempt();else stop();}
+ v.addEventListener('playing',()=>{started=true;explicitlyBlocked=false;target.classList.remove('motion-blocked');target.dataset.playback='playing '+v.videoWidth+'x'+v.videoHeight;if(phone.matches)mobileActive=v;});
+ v.addEventListener('timeupdate',()=>{if(v.currentTime>0&&!v.paused){started=true;target.classList.remove('motion-blocked');}});
+ v.addEventListener('pause',()=>{if(mobileActive===v)mobileActive=null;});
+ v.addEventListener('loadedmetadata',()=>attempt());
+ v.addEventListener('loadeddata',()=>attempt());
+ v.addEventListener('canplay',()=>attempt());
+ v.addEventListener('error',()=>{target.classList.add('motion-blocked');target.dataset.playback='media error';});
+ // Start the hero independently from all gallery visibility calculations.
+ motionControllers.push(sync);attempt();
+ requestAnimationFrame(()=>attempt());
+ setTimeout(()=>attempt(),300);setTimeout(()=>attempt(),1000);
+ document.addEventListener('pointerup',()=>{if(explicitlyBlocked)attempt(true);},{passive:true});
+ document.addEventListener('touchend',()=>{if(explicitlyBlocked)attempt(true);},{passive:true});
+ // Only stop it when a user actually navigates away from the hero. Never gate initial autoplay on an observer callback.
+ window.addEventListener('scroll',()=>{const r=target.getBoundingClientRect(),next=r.bottom>0&&r.top<innerHeight;if(next!==inView){inView=next;sync();if(!next)motionControllers.forEach(f=>f());}},{passive:true});
+}
+
 function mountMotion(target,id,label,hero=false){
  const v=hero?target.querySelector('video'):document.createElement('video');
  if(!v)throw Error('Hero video missing');
@@ -55,7 +85,7 @@ function syncMotion(){if(motionControl){motionControl.textContent=motionOff?'Ena
 if(motionControl)motionControl.onclick=()=>{motionOff=!motionOff;syncMotion();};
 document.addEventListener('visibilitychange',syncMotion);window.addEventListener('pageshow',syncMotion);window.addEventListener('load',syncMotion);reduced.addEventListener('change',syncMotion);
 
-mountMotion($('#hero-image'),streamFor('01M3FAYAQHQ672D2YNRECCN5GN'),'Original Glo’s Lab hairstyle video',true);
+mountHero();
 ['01M3FAYAQGETJX06P8PVQT7169','01M3FAYAQGM74HMJV0TQW1XT8N','01M3FAYAQHSN1PG2J9KM3PT506'].forEach((id,i)=>{const f=el('figure'),m=el('div','media');const placeholder=el('span','gallery-fallback','GLO / FILM '+String(i+1).padStart(2,'0'));m.append(placeholder);addImage(m,'/motion/'+id+'.jpg?v=native8','Glo’s Lab portfolio');const cap=el('figcaption');cap.append(el('span','','GLO ARCHIVE'),el('span','','FILM / 0'+(i+1)));f.append(m,cap);$('#gallery').append(f);mountMotion(m,streamFor(id),'Glo’s Lab portfolio clip '+(i+1));});
 const serviceText={
  extensions:'Explore a loc extension appointment.',

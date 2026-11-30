@@ -13,21 +13,27 @@ const motionControllers=[];
 let motionOff=false;
 const phone=matchMedia('(max-width: 700px)');
 let mobileActive=null;
-function mountHero(){
- const target=$('#hero-image'),v=target.querySelector('video');
- const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const heroId='01M3FAYAQHQ672D2YNRECCN5GN',poster='/motion/'+heroId+'.jpg?v=native8',clip='/motion/'+heroId+'.mobile.mp4?v=native8';
- // On iOS, use WebKit's hardware-decoded MP4 image support for purely decorative motion.
- // No video-player chrome, autoplay gesture requirement, or animated WebP decoding.
- if(appleMobile&&!target.dataset.nativeFallback){
-  const img=document.createElement('img');img.className='hero-motion-image';img.alt='Original Glo’s Lab hairstyle footage';img.decoding='async';img.fetchPriority='high';
-  let active=false,failed=false;
-  v.remove();target.append(img);
-  function syncImage(){if(failed)return;const next=!motionOff&&!reduced.matches&&!document.hidden;if(next===active&&img.getAttribute('src'))return;active=next;img.src=next?clip:poster;target.dataset.playback=next?'MP4 image loading':'still preview';}
-  img.addEventListener('load',()=>{if(active)target.dataset.playback='MP4 image '+img.naturalWidth+'x'+img.naturalHeight;});
-  img.addEventListener('error',()=>{if(!active||failed)return;failed=true;img.remove();target.dataset.nativeFallback='1';target.append(v);mountHero();});
-  motionControllers.push(syncImage);syncImage();return;
+const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function mountAppleMotion(target,id,label,hero=false){
+ const poster='/motion/'+id+'.jpg?v=native8',clip='/motion/'+id+'.mobile.mp4?v=native8';
+ const img=document.createElement('img');img.className=hero?'hero-motion-image':'portfolio-motion-image';img.alt=label;img.decoding='async';img.fetchPriority=hero?'high':'auto';
+ let visible=hero,active=null,failed=false;
+ target.classList.add('apple-motion');target.append(img);
+ function syncImage(){
+  const next=visible&&!motionOff&&!reduced.matches&&!document.hidden&&!failed;
+  if(next===active)return;active=next;
+  img.src=next?clip:poster;target.dataset.playback=next?'MP4 image loading':'still preview';
  }
+ img.addEventListener('load',()=>{target.dataset.poster='ready';target.querySelector('span')?.setAttribute('hidden','');if(active)target.dataset.playback='MP4 image '+img.naturalWidth+'x'+img.naturalHeight;});
+ img.addEventListener('error',()=>{if(active){failed=true;syncImage();target.dataset.playback='MP4 image unavailable';}});
+ motionControllers.push(syncImage);
+ if('IntersectionObserver' in window){const threshold=hero?0.01:0.25;new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=threshold;syncImage();},{threshold:[0,threshold]}).observe(target);}else visible=true;
+ syncImage();
+}
+function mountHero(){
+ const target=$('#hero-image');
+ if(appleMobile){mountAppleMotion(target,'01M3FAYAQHQ672D2YNRECCN5GN','Original Glo’s Lab hairstyle footage',true);return;}
+ const template=$('#hero-native-template'),v=template.content.querySelector('video').cloneNode(true);target.append(v);
  // Assign native video sources only on the native path, avoiding double downloads.
  for(const source of v.querySelectorAll('source[data-src]'))source.src=source.dataset.src;
  if(!v.currentSrc)v.load();
@@ -60,6 +66,7 @@ function mountHero(){
 }
 
 function mountMotion(target,id,label,hero=false){
+ if(appleMobile){mountAppleMotion(target,id,label,hero);return;}
  const v=hero?target.querySelector('video'):document.createElement('video');
  if(!v)throw Error('Hero video missing');
  v.className='original-motion';v.controls=false;v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-label',label);v.preload=hero?'auto':'metadata';
@@ -102,7 +109,7 @@ if(motionControl)motionControl.onclick=()=>{motionOff=!motionOff;syncMotion();};
 document.addEventListener('visibilitychange',syncMotion);window.addEventListener('pageshow',syncMotion);window.addEventListener('load',syncMotion);reduced.addEventListener('change',syncMotion);
 
 mountHero();
-['01M3FAYAQGETJX06P8PVQT7169','01M3FAYAQGM74HMJV0TQW1XT8N','01M3FAYAQHSN1PG2J9KM3PT506'].forEach((id,i)=>{const f=el('figure'),m=el('div','media');const placeholder=el('span','gallery-fallback','GLO / FILM '+String(i+1).padStart(2,'0'));m.append(placeholder);addImage(m,'/motion/'+id+'.jpg?v=native8','Glo’s Lab portfolio');const cap=el('figcaption');cap.append(el('span','','GLO ARCHIVE'),el('span','','FILM / 0'+(i+1)));f.append(m,cap);$('#gallery').append(f);mountMotion(m,streamFor(id),'Glo’s Lab portfolio clip '+(i+1));});
+['01M3FAYAQGETJX06P8PVQT7169','01M3FAYAQGM74HMJV0TQW1XT8N','01M3FAYAQHSN1PG2J9KM3PT506'].forEach((id,i)=>{const f=el('figure'),m=el('div','media');const placeholder=el('span','gallery-fallback','GLO / FILM '+String(i+1).padStart(2,'0'));m.append(placeholder);if(!appleMobile)addImage(m,'/motion/'+id+'.jpg?v=native8','Glo’s Lab portfolio');const cap=el('figcaption');cap.append(el('span','','GLO ARCHIVE'),el('span','','FILM / 0'+(i+1)));f.append(m,cap);$('#gallery').append(f);mountMotion(m,streamFor(id),'Glo’s Lab portfolio clip '+(i+1));});
 const serviceText={
  extensions:'Explore a loc extension appointment.',
  repairs:'Request details for individual loc repair.',

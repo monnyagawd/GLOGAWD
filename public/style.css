@@ -148,3 +148,14 @@ dialog[open]{display:flex;flex-direction:column;max-height:min(90dvh,820px);over
 
 /* Hero must be in an ordinary, visible painting layer from the first frame. Do not cover or hide a playing video. */
 .hero-media{z-index:0}.hero-copy,.hero-footer,.hero-index{position:relative;z-index:2}.hero-index{position:absolute}.hero-media::after{z-index:1;pointer-events:none}#hero-image{z-index:0}#hero-image .original-motion{opacity:1;visibility:visible;transform:none;filter:none;transition:none}#hero-image::after,#hero-image.motion-playing::after{content:none}#hero-image.motion-blocked::after{content:'';position:absolute;inset:0;z-index:1;background:#111112 url('/motion/01M3FAYAQHQ672D2YNRECCN5GN.jpg?v=native8') center 36%/cover no-repeat;pointer-events:none}@media(max-width:700px){#hero-image.motion-blocked::after{background-size:contain;background-position:center}}
+
+/* iOS inline video: ordinary in-flow surface, no poster attribute, clipping or stacking isolation. */
+@media(max-width:700px){
+ .hero{isolation:auto;overflow:visible}
+ .hero-media{position:relative;inset:auto;z-index:auto;overflow:visible;isolation:auto;height:clamp(360px,125vw,550px);margin-bottom:0;background:#111112}
+ #home .hero .hero-media #hero-image{position:relative;inset:auto;width:100%;height:100%;z-index:auto;overflow:visible;background-image:url('/motion/01M3FAYAQHQ672D2YNRECCN5GN.jpg?v=native8')!important;background-size:contain;background-position:center;background-repeat:no-repeat}
+ #hero-image .original-motion{position:relative;inset:auto;display:block;width:100%;height:100%;object-fit:contain;object-position:center;opacity:1;visibility:visible;transform:translateZ(0);-webkit-transform:translateZ(0);background:transparent;z-index:auto}
+ .hero-media::after{content:none}
+ #hero-image::after,#hero-image.motion-blocked::after{content:none}
+ .hero-copy{margin-top:16px}
+}

@@ -11,12 +11,12 @@ for(const id of ids){const temp=join('.motion-tmp',id+'.mp4');try{
 let response;for(let attempt=0;attempt<3;attempt++){try{response=await fetch(base+id+'/hls/playlist_720p.m4s',{signal:AbortSignal.timeout(30000)});if(response.ok)break;}catch{}}
 if(!response?.ok)throw Error('Source unavailable '+id);
 const bytes=Buffer.from(await response.arrayBuffer());if(bytes.length<10000)throw Error('Source too small');await writeFile(temp,bytes);
-const mp4=join('public/motion',id+'.mp4'),webp=join('public/motion',id+'.webp');
+const mp4=join('public/motion',id+'.mp4'),mobile=join('public/motion',id+'.mobile.mp4');
 run(['-i',temp,'-map','0:v:0','-an','-c:v','copy','-movflags','+faststart',mp4]);
-if(id==='01M3FAYAQHQ672D2YNRECCN5GN')run(['-i',temp,'-map','0:v:0','-an','-t','5','-c:v','copy','-movflags','+faststart',join('public/motion',id+'.mobile.mp4')]);
-run(['-i',temp,'-an','-t','3','-vf','fps=20,scale=720:-2:flags=lanczos','-c:v','libwebp_anim','-loop','0','-quality','78',webp]);
+run(['-i',temp,'-map','0:v:0','-an','-t','6','-c:v','copy','-movflags','+faststart',mobile]);
+
 run(['-ss','0.5','-i',temp,'-frames:v','1','-q:v','2',join('public/motion',id+'.jpg')]);
-console.log('MOTION READY',id,(await stat(mp4)).size,(await stat(webp)).size);
+console.log('MOTION READY',id,(await stat(mp4)).size,(await stat(mobile)).size);
 }catch(e){console.warn('MOTION ERROR',id,e.message);throw e;}finally{await rm(temp,{force:true});}}
 
 await mkdir('public/service-media',{recursive:true});

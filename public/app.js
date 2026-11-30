@@ -17,7 +17,7 @@ function mountHero(){
  const target=$('#hero-image'),v=target.querySelector('video');
  const enabled=()=>!motionOff&&!reduced.matches&&!document.hidden;
  let inView=true,started=false,explicitlyBlocked=false,request=null;
- v.controls=false;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.disablePictureInPicture=true;v.disableRemotePlayback=true;
+ v.controls=false;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.removeAttribute('poster');
  function stop(){v.autoplay=false;v.pause();if(mobileActive===v)mobileActive=null;}
  function attempt(gesture=false){
   if(!enabled()||!inView||(explicitlyBlocked&&!gesture))return;

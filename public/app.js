@@ -148,13 +148,13 @@ function dateCalendar(body,s){
  const toolbar=el('div','calendar-toolbar'),prev=iconElement('button','calendar-nav','prev'),next=iconElement('button','calendar-nav','next');
  prev.type=next.type='button';prev.disabled=state.month===0;next.disabled=state.month>=2;prev.setAttribute('aria-label','Previous month');next.setAttribute('aria-label','Next month');
  prev.onclick=()=>{state.month--;render();};next.onclick=()=>{state.month++;render();};toolbar.append(prev,el('strong','',base.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})),next);
- const grid=el('div','calendar-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Sample appointment dates');
+ const grid=el('div','calendar-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Appointment dates');
  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d=>grid.append(el('span','weekday',d)));
  for(let i=0;i<base.getUTCDay();i++)grid.append(el('span','calendar-empty'));
  const days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
  for(let n=1;n<=days;n++){const d=new Date(Date.UTC(year,month,n,12)),key=dateKey(d),b=el('button','calendar-day'+(state.day===key?' selected':''),String(n));b.disabled=d<firstAvailable||d>endAvailable;b.setAttribute('aria-label',fmtDate(d));b.setAttribute('aria-pressed',String(state.day===key));b.onclick=()=>{state.day=key;state.time=null;state.accept=false;render();const first=$('.slot');if(first){first.focus({preventScroll:true});$('.time-heading')?.scrollIntoView({block:'nearest',behavior:'instant'});}};grid.append(b);}
  body.append(toolbar,grid);
- if(state.day){body.append(el('h5','time-heading','Sample times · '+selectedDate()));const slots=el('div','slots');[9,10,11,13,14,15].filter(h=>h*60+s.minutes<=1080).forEach(h=>{const t=(h>12?h-12:h)+':00 '+(h>=12?'PM':'AM');const b=el('button','slot'+(state.time===t?' selected':''),t);b.setAttribute('aria-pressed',String(state.time===t));b.onclick=()=>{state.time=t;state.accept=false;render();$('.slot.selected')?.focus({preventScroll:true});};slots.append(b);});body.append(slots);}
+ if(state.day){body.append(el('h5','time-heading','Available times · '+selectedDate()));const slots=el('div','slots');[9,10,11,13,14,15].filter(h=>h*60+s.minutes<=1080).forEach(h=>{const t=(h>12?h-12:h)+':00 '+(h>=12?'PM':'AM');const b=el('button','slot'+(state.time===t?' selected':''),t);b.setAttribute('aria-pressed',String(state.time===t));b.onclick=()=>{state.time=t;state.accept=false;render();$('.slot.selected')?.focus({preventScroll:true});};slots.append(b);});body.append(slots);}
 }
 function render(focus=false){
  const {step,id,day,time}=state,s=services.find(x=>x.id===id),body=$('#booking-content'),foot=$('#booking-footer'),steps=$('#steps');body.replaceChildren();foot.replaceChildren();steps.replaceChildren();
@@ -166,27 +166,27 @@ function render(focus=false){
  let next,disabled=false,action;
  if(step===0){
   body.append(el('h4','','Choose your service'));
-  services.forEach(x=>{const b=el('button','option'),label=el('span','',x.name);label.append(el('small','',x.deposit===null?'Request details preview':money(x.deposit)+' sample deposit'));b.append(label,el('strong','',money(x.price)));b.onclick=()=>{state={step:1,id:x.id,day:null,time:null,accept:false,month:0};render(true);};body.append(b);});return;
+  services.forEach(x=>{const b=el('button','option'),label=el('span','',x.name);label.append(el('small','',x.deposit===null?'Request details':money(x.deposit)+' deposit'));b.append(label,el('strong','',money(x.price)));b.onclick=()=>{state={step:1,id:x.id,day:null,time:null,accept:false,month:0};render(true);};body.append(b);});return;
  }
  if(!s){setStep(0);return;}
  if(request){
   const title=s.id==='preorder'?'Pre-order inquiry': 'Service inquiry';
-  if(step===1){body.append(el('h4','',title),row('Service',s.name),row('Listed price',money(s.price)),el('p','notice','The final service details, availability and deposit for this item need owner confirmation. Try a sample inquiry instead of reserving a time or paying an unconfirmed amount.'));next='Review sample inquiry';action=()=>setStep(2);}
-  if(step===2){body.append(el('h4','','Review your inquiry'),row('Service',s.name),row('Listed price',money(s.price)),row('Payment due','Not collected'),el('p','notice','This is a simulated inquiry. No message, personal information, appointment or payment will be submitted.'));next='Complete inquiry demo';action=()=>complete(true);}
+  if(step===1){body.append(el('h4','',title),row('Service',s.name),row('Listed price',money(s.price)),el('p','notice','Service details, availability and deposit require confirmation. You can review an inquiry without reserving a time or making a payment.'));next='Review inquiry';action=()=>setStep(2);}
+  if(step===2){body.append(el('h4','','Review your inquiry'),row('Service',s.name),row('Listed price',money(s.price)),row('Payment due','Not collected'),el('p','notice','No message, personal information, appointment or payment will be submitted.'));next='Finish inquiry';action=()=>complete(true);}
  }else if(step===1){
-  body.append(el('h4','','Pick a day & time'),el('p','selected-service',s.name+' · '+money(s.price)),el('p','notice','Sample calendar only — studio hours and availability are not connected. Times are illustrative.'));dateCalendar(body,s);next='Review appointment';disabled=!day||!time;action=()=>setStep(2);
+  body.append(el('h4','','Pick a day & time'),el('p','selected-service',s.name+' · '+money(s.price)),el('p','notice','Studio hours and live availability are not connected yet. Times shown are illustrative.'));dateCalendar(body,s);next='Review appointment';disabled=!day||!time;action=()=>setStep(2);
  }else if(step===2){
-  const q=quote(id);body.append(el('h4','','Review your appointment'),row('Service',s.name),row('Sample appointment',selectedDate()+' · '+time),row('Sample duration',s.minutes+' minutes'),row('Listed service price',money(q.total)),row('Sample deposit',money(q.deposit),'total'),row('Remaining balance',money(q.balance)),el('p','notice','This preview does not collect personal information or reserve an appointment.'));
-  const label=el('label','check'),check=document.createElement('input');check.type='checkbox';check.checked=state.accept;check.onchange=()=>{state.accept=check.checked;$('#continue').disabled=!state.accept;};label.append(check,el('span','','I understand this is only a demonstration.'));body.append(label);next='Continue to deposit';disabled=!state.accept;action=()=>setStep(3);
+  const q=quote(id);body.append(el('h4','','Review your appointment'),row('Service',s.name),row('Selected appointment',selectedDate()+' · '+time),row('Estimated duration',s.minutes+' minutes'),row('Listed service price',money(q.total)),row('Deposit',money(q.deposit),'total'),row('Remaining balance',money(q.balance)),el('p','notice','No personal information is collected and no appointment is reserved.'));
+  const label=el('label','check'),check=document.createElement('input');check.type='checkbox';check.checked=state.accept;check.onchange=()=>{state.accept=check.checked;$('#continue').disabled=!state.accept;};label.append(check,el('span','','I understand no appointment will be reserved or payment collected.'));body.append(label);next='Continue to deposit';disabled=!state.accept;action=()=>setStep(3);
  }else if(step===3){
-  const q=quote(id),card=el('div','sample-card');card.append(el('span','sample-card-label','SIMULATED PAYMENT'),el('strong','','••••  ••••  ••••  4242'),el('span','','Example card only · no card details required'));
-  body.append(el('h4','','Deposit checkout'),row('Due today (example)',money(q.deposit),'total'),row('Remaining at appointment',money(q.balance)),card,el('p','notice','Payment collection is disabled. No real money can be charged.'));next='Simulate deposit confirmation';action=()=>complete(false);
+  const q=quote(id),card=el('div','sample-card');card.append(el('span','sample-card-label','PAYMENT NOT ACTIVE'),el('strong','','••••  ••••  ••••  4242'),el('span','','No card details required'));
+  body.append(el('h4','','Deposit checkout'),row('Due today (example)',money(q.deposit),'total'),row('Remaining at appointment',money(q.balance)),card,el('p','notice','Payment collection is disabled. No real money can be charged.'));next='Review payment summary';action=()=>complete(false);
  }
  const b=el('button','next',next||'Continue');b.id='continue';b.disabled=disabled;b.onclick=action;foot.append(b);
  function complete(isRequest){
-  const receipt=el('div','demo-receipt');receipt.append(iconElement('div','receipt-mark','check'),el('span','receipt-kicker',isRequest?'INQUIRY PREVIEW COMPLETE':'BOOKING PREVIEW COMPLETE'),el('h4','','You’re one step closer to your next Glo.'),row('Service',s.name));
-  if(!isRequest){const q=quote(state.id);receipt.append(row('Sample appointment',selectedDate()+' · '+state.time),row('Simulated deposit',money(q.deposit)),row('Remaining balance',money(q.balance)));}
-  receipt.append(el('p','notice','Demo complete. No real appointment, inquiry or payment was submitted.'));body.replaceChildren(receipt);foot.replaceChildren();const again=el('button','back','Explore another service'),done=el('button','next','Done');again.onclick=()=>{state={step:0,id:null,day:null,time:null,accept:false,month:0};render(true);};done.onclick=()=>dialog.close();foot.append(again,done);body.scrollTop=0;body.focus({preventScroll:true});
+  const receipt=el('div','demo-receipt');receipt.append(iconElement('div','receipt-mark','check'),el('span','receipt-kicker',isRequest?'INQUIRY SUMMARY':'APPOINTMENT SUMMARY'),el('h4','','You’re one step closer to your next Glo.'),row('Service',s.name));
+  if(!isRequest){const q=quote(state.id);receipt.append(row('Selected appointment',selectedDate()+' · '+state.time),row('Deposit amount',money(q.deposit)),row('Remaining balance',money(q.balance)));}
+  receipt.append(el('p','notice','No appointment, inquiry or payment was submitted.'));body.replaceChildren(receipt);foot.replaceChildren();const again=el('button','back','Explore another service'),done=el('button','next','Done');again.onclick=()=>{state={step:0,id:null,day:null,time:null,accept:false,month:0};render(true);};done.onclick=()=>dialog.close();foot.append(again,done);body.scrollTop=0;body.focus({preventScroll:true});
  }
 }
 

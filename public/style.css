@@ -138,3 +138,10 @@ dialog[open]{display:flex;flex-direction:column;max-height:min(90dvh,820px);over
 .original-motion::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none}
 .original-motion::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
 .original-motion::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
+
+/* Keep the video renderable before playback: WebKit can defer autoplay on invisible elements. A still poster masks browser controls without hiding the video itself. */
+#hero-image .original-motion,.gallery .media video,.gallery .media video:not(.is-ready){opacity:1;visibility:visible;transition:none}
+#hero-image::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:#111112 url('/motion/01M3FAYAQHQ672D2YNRECCN5GN.jpg?v=native8') center 36%/cover no-repeat}
+#hero-image.motion-playing::after{content:none}
+.gallery .media:not(.motion-playing) img{z-index:1}.gallery .media.motion-playing img{visibility:hidden!important}
+@media(max-width:700px){#hero-image::after{background-size:contain;background-position:center}}

@@ -6,25 +6,29 @@ function iconElement(tag,cls,name){const node=el(tag,cls);node.append(uiIcon(nam
 function refreshMedia(target){
  if(target.dataset.poster==='failed'&&target.dataset.motion==='failed'){target.closest('figure')?.classList.add('media-unavailable');const note=$('#asset-note');if(note)note.hidden=false;}
 }
-function addImage(target,src,label){const i=new Image();i.alt=label;i.loading='lazy';i.decoding='async';i.style.visibility='hidden';target.dataset.poster='loading';i.onload=()=>{target.dataset.poster='ready';target.classList.add('has-poster');i.style.visibility='visible';const placeholder=target.querySelector('span');if(placeholder)placeholder.hidden=true;};i.onerror=()=>{target.dataset.poster='failed';target.classList.add('poster-unavailable');i.remove();refreshMedia(target);};target.append(i);i.src=src;}
+function addImage(target,src,label){const i=new Image();i.alt=label;i.loading='lazy';i.fetchPriority='low';i.decoding='async';i.style.visibility='hidden';target.dataset.poster='loading';i.onload=()=>{target.dataset.poster='ready';target.classList.add('has-poster');i.style.visibility='visible';const placeholder=target.querySelector('span');if(placeholder)placeholder.hidden=true;};i.onerror=()=>{target.dataset.poster='failed';target.classList.add('poster-unavailable');i.remove();refreshMedia(target);};target.append(i);if('IntersectionObserver' in window){const io=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){io.disconnect();i.src=src;}},{rootMargin:'100px'});io.observe(target);}else i.src=src;}
 const streamFor=id=>id;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const motionControllers=[];
 let motionOff=false;
+const phone=matchMedia('(max-width: 700px)');
 function mountMotion(target,id,label,hero=false){
- const v=document.createElement('video');v.className='original-motion';v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-label',label);v.preload=hero?'auto':'metadata';v.poster='/motion/'+id+'.jpg?v=original6';target.append(v);
- let visible=hero,initialized=false,fallback=null,blocked=false;
+ const v=document.createElement('video');v.className='original-motion';v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-label',label);v.preload=hero?'auto':'none';v.poster='/motion/'+id+'.jpg?v=mobile7';
+ let visible=hero,initialized=false,fallback=null,blocked=false,pending=false,failed=false,token=0;
  const enabled=()=>visible&&!motionOff&&!reduced.matches&&!document.hidden;
  function clearFallback(){if(fallback){fallback.remove();fallback=null;}}
- function showFallback(){if(!enabled()||fallback)return;const img=new Image();img.className='motion-fallback';img.alt=label;fallback=img;img.onload=()=>{if(fallback===img&&enabled()){img.classList.add('is-ready');target.dataset.playback='animated fallback';}};img.onerror=()=>{if(fallback===img)clearFallback();};target.append(img);img.src='/motion/'+id+'.webp?v=original6';}
- function attempt(){if(!enabled())return;if(blocked){showFallback();return;}if(!initialized){initialized=true;v.src='/motion/'+id+'.mp4?v=original6';}v.muted=true;v.autoplay=true;const result=v.play();if(result?.catch)result.catch(e=>{if(enabled()&&e.name==='NotAllowedError'){blocked=true;v.pause();showFallback();}});}
+ function showFallback(){if(!enabled()||fallback)return;const img=new Image();img.className='motion-fallback';img.alt=label;img.decoding='async';fallback=img;img.onload=()=>{if(fallback===img&&enabled()){img.classList.add('is-ready');target.dataset.playback='animated fallback';}};img.onerror=()=>{if(fallback===img)clearFallback();};target.append(img);img.src='/motion/'+id+'.webp?v=mobile7';}
+ function attempt(gesture=false){if(!enabled()||pending||(!v.paused&&!failed))return;if(blocked&&!gesture){showFallback();return;}if(!initialized){initialized=true;v.src='/motion/'+id+(hero&&phone.matches?'.mobile.mp4':'.mp4')+'?v=mobile7';}if(failed){showFallback();return;}v.muted=true;v.autoplay=true;blocked=false;pending=true;const current=++token;const result=v.play();if(result?.then)result.then(()=>{if(current===token)pending=false;},e=>{if(current!==token)return;pending=false;if(enabled()&&e.name==='NotAllowedError'){blocked=true;v.pause();showFallback();}});else pending=false;}
  v.addEventListener('loadeddata',()=>{v.classList.add('is-ready');});
- v.addEventListener('playing',()=>{if(!enabled()){v.pause();return;}clearFallback();target.dataset.playback='playing '+v.videoWidth+'x'+v.videoHeight;});
- v.addEventListener('error',()=>{blocked=true;showFallback();});
- function sync(){if(enabled())attempt();else{v.pause();clearFallback();}}
+ v.addEventListener('playing',()=>{pending=false;if(!enabled()){v.pause();return;}blocked=false;clearFallback();target.dataset.playback='playing '+v.videoWidth+'x'+v.videoHeight;});
+ v.addEventListener('error',()=>{failed=true;pending=false;showFallback();});
+ function sync(){if(enabled())attempt();else{++token;pending=false;v.pause();clearFallback();}}
  motionControllers.push(sync);
- if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=.25;sync();},{threshold:[0,.25,.6]});observer.observe(target);}else visible=true;
- if(hero)sync();
+ // A normal touch/scroll interaction can restore native playback if Safari initially blocked autoplay.
+ document.addEventListener('touchend',()=>{if(blocked&&enabled())attempt(true);},{passive:true});
+ document.addEventListener('pointerup',()=>{if(blocked&&enabled())attempt(true);},{passive:true});
+ if('IntersectionObserver' in window){const threshold=hero ? 0.15 : phone.matches ? 0.6 : 0.25;const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=threshold;sync();},{threshold:[0,threshold]});observer.observe(target);}else visible=true;
+ target.append(v);if(hero)sync();else if(!('IntersectionObserver' in window))sync();
 }
 const mobileBook=$('.mobile-book');
 const heroSection=$('.hero');
@@ -34,9 +38,9 @@ function syncMotion(){if(motionControl){motionControl.textContent=motionOff?'Ena
 if(motionControl)motionControl.onclick=()=>{motionOff=!motionOff;syncMotion();};
 document.addEventListener('visibilitychange',syncMotion);reduced.addEventListener('change',syncMotion);
 
-const hero=new Image();hero.onload=()=>{$('#hero-image').dataset.poster='ready';$('#hero-image').style.backgroundImage='url("'+hero.src+'")';};hero.onerror=()=>{$('#hero-image').dataset.poster='failed';refreshMedia($('#hero-image'));};hero.src='/motion/01M3FAYAQHQ672D2YNRECCN5GN.jpg?v=original6';
+const hero=new Image();hero.onload=()=>{$('#hero-image').dataset.poster='ready';$('#hero-image').style.backgroundImage='url("'+hero.src+'")';};hero.onerror=()=>{$('#hero-image').dataset.poster='failed';refreshMedia($('#hero-image'));};hero.src='/motion/01M3FAYAQHQ672D2YNRECCN5GN.jpg?v=mobile7';
 mountMotion($('#hero-image'),streamFor('01M3FAYAQHQ672D2YNRECCN5GN'),'Original Glo’s Lab hairstyle video',true);
-['01M3FAYAQGETJX06P8PVQT7169','01M3FAYAQGM74HMJV0TQW1XT8N','01M3FAYAQHSN1PG2J9KM3PT506'].forEach((id,i)=>{const f=el('figure'),m=el('div','media');const placeholder=el('span','gallery-fallback','GLO / FILM '+String(i+1).padStart(2,'0'));m.append(placeholder);addImage(m,'/motion/'+id+'.jpg?v=original6','Glo’s Lab portfolio');const cap=el('figcaption');cap.append(el('span','','GLO ARCHIVE'),el('span','','FILM / 0'+(i+1)));f.append(m,cap);$('#gallery').append(f);mountMotion(m,streamFor(id),'Glo’s Lab portfolio clip '+(i+1));});
+['01M3FAYAQGETJX06P8PVQT7169','01M3FAYAQGM74HMJV0TQW1XT8N','01M3FAYAQHSN1PG2J9KM3PT506'].forEach((id,i)=>{const f=el('figure'),m=el('div','media');const placeholder=el('span','gallery-fallback','GLO / FILM '+String(i+1).padStart(2,'0'));m.append(placeholder);addImage(m,'/motion/'+id+'.jpg?v=mobile7','Glo’s Lab portfolio');const cap=el('figcaption');cap.append(el('span','','GLO ARCHIVE'),el('span','','FILM / 0'+(i+1)));f.append(m,cap);$('#gallery').append(f);mountMotion(m,streamFor(id),'Glo’s Lab portfolio clip '+(i+1));});
 const serviceText={
  extensions:'Explore a loc extension appointment.',
  repairs:'Request details for individual loc repair.',
